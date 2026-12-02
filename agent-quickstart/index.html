@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5f2">
+  <meta name="description" content="A simple task list that saves your progress in this browser.">
+  <title>Daylist — your tasks, in one place</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #202b27;
+      background: #f3f5f2;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --ink: #202b27;
+      --muted: #78827d;
+      --line: #e8ece8;
+      --green: #2f7657;
+      --green-dark: #245e44;
+    }
+
+    * { box-sizing: border-box; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 48px 20px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(218, 233, 220, .62), transparent 46%),
+        #f3f5f2;
+    }
+
+    button, input { font: inherit; }
+
+    .page {
+      width: min(100%, 620px);
+      margin: 0 auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 38px 4px;
+      color: #314039;
+      font-size: 15px;
+      font-weight: 750;
+      letter-spacing: -.03em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 29px;
+      height: 29px;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--green);
+      color: white;
+    }
+
+    .brand-mark svg { width: 17px; height: 17px; }
+
+    .intro { margin: 0 0 26px 4px; }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--ink);
+      font-size: clamp(30px, 6vw, 40px);
+      font-weight: 720;
+      letter-spacing: -.055em;
+      line-height: 1.12;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .task-card {
+      overflow: hidden;
+      border: 1px solid rgba(39, 62, 49, .08);
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 18px 55px rgba(34, 54, 41, .08), 0 2px 8px rgba(34, 54, 41, .03);
+    }
+
+    .card-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 24px 18px;
+    }
+
+    .card-heading h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -.025em;
+    }
+
+    .task-count {
+      flex: 0 0 auto;
+      padding: 6px 10px;
+      border-radius: 99px;
+      background: #f1f5f1;
+      color: #587063;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .add-form {
+      display: flex;
+      gap: 10px;
+      padding: 0 24px 20px;
+    }
+
+    .task-input {
+      width: 100%;
+      min-width: 0;
+      height: 48px;
+      padding: 0 15px;
+      border: 1px solid #e1e7e1;
+      border-radius: 10px;
+      outline: none;
+      background: #fbfcfb;
+      color: var(--ink);
+      font-size: 14px;
+      transition: border-color .16s, box-shadow .16s, background .16s;
+    }
+
+    .task-input::placeholder { color: #a0aaa4; }
+
+    .task-input:focus {
+      border-color: #79a58b;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(47, 118, 87, .1);
+    }
+
+    .add-button {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-width: 104px;
+      height: 48px;
+      padding: 0 15px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--green);
+      color: #fff;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 650;
+      transition: background .16s, transform .16s;
+    }
+
+    .add-button:hover { background: var(--green-dark); }
+    .add-button:active { transform: translateY(1px); }
+    .add-button svg { width: 16px; height: 16px; }
+    button:focus-visible, input:focus-visible { outline: 3px solid rgba(47, 118, 87, .32); outline-offset: 2px; }
+
+    .task-list {
+      margin: 0;
+      padding: 0 24px;
+      list-style: none;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 61px;
+      border-top: 1px solid var(--line);
+    }
+
+    .task-toggle {
+      display: grid;
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      place-items: center;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+
+    .task-text {
+      flex: 1;
+      overflow-wrap: anywhere;
+      color: #35413b;
+      font-size: 14px;
+      line-height: 1.45;
+      transition: color .16s;
+    }
+
+    .task-item.is-complete .task-text {
+      color: #9aa39d;
+      text-decoration: line-through;
+      text-decoration-thickness: 1px;
+    }
+
+    .delete-button {
+      display: grid;
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      place-items: center;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #9ba59e;
+      cursor: pointer;
+      font-size: 21px;
+      line-height: 1;
+      opacity: .7;
+      transition: background .16s, color .16s, opacity .16s;
+    }
+
+    .delete-button:hover { background: #fff0ed; color: #bd5546; opacity: 1; }
+
+    .empty-state {
+      padding: 28px 20px 34px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .empty-icon {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 12px;
+      place-items: center;
+      border-radius: 14px;
+      background: #f1f5f1;
+      color: var(--green);
+    }
+
+    .empty-icon svg { width: 20px; height: 20px; }
+    .empty-state p { margin: 0; font-size: 13px; line-height: 1.6; }
+    .empty-state strong { display: block; margin-bottom: 3px; color: #45554b; font-size: 14px; }
+
+    .storage-message {
+      min-height: 18px;
+      margin: 12px 4px 0;
+      color: #a64737;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .privacy-note {
+      margin: 20px 4px 0;
+      color: #8a948e;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 30px 14px; }
+      .brand { margin-bottom: 30px; }
+      .card-heading { padding-right: 18px; padding-left: 18px; }
+      .add-form { gap: 8px; padding-right: 18px; padding-left: 18px; }
+      .add-button { min-width: 48px; padding: 0 13px; }
+      .add-button span { display: none; }
+      .task-list { padding-right: 18px; padding-left: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="brand" aria-label="Daylist">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none">
+          <path d="m4.5 10.2 3.4 3.3 7.6-7.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      daylist
+    </div>
+
+    <header class="intro">
+      <p class="eyebrow">A little more focus</p>
+      <h1>Make room for<br>what matters.</h1>
+      <p class="subtitle">Keep your next steps simple. You’ve got this.</p>
+    </header>
+
+    <section class="task-card" aria-labelledby="list-title">
+      <div class="card-heading">
+        <h2 id="list-title">Your tasks</h2>
+        <span class="task-count" id="task-count">0 tasks</span>
+      </div>
+
+      <form class="add-form" id="add-form">
+        <label for="task-input" class="visually-hidden">Add a task</label>
+        <input
+          class="task-input"
+          id="task-input"
+          name="task"
+          type="text"
+          maxlength="180"
+          placeholder="What needs to get done?"
+          autocomplete="off"
+          required
+        >
+        <button class="add-button" type="submit">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>Add task</span>
+        </button>
+      </form>
+
+      <ul class="task-list" id="task-list" aria-label="Tasks"></ul>
+      <div class="empty-state" id="empty-state">
+        <span class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7 4.75h10a2 2 0 0 1 2 2v12.5H5V6.75a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M9 4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2H9v-2ZM8.5 11h7M8.5 15h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <p><strong>A fresh start.</strong>Add your first task above and take it one step at a time.</p>
+      </div>
+    </section>
+
+    <p class="storage-message" id="storage-message" role="status" aria-live="polite"></p>
+    <p class="privacy-note">Your list is saved on this device.</p>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var storageKey = 'daylist.tasks.v1';
+      var tasks = [];
+      var form = document.getElementById('add-form');
+      var input = document.getElementById('task-input');
+      var list = document.getElementById('task-list');
+      var emptyState = document.getElementById('empty-state');
+      var count = document.getElementById('task-count');
+      var message = document.getElementById('storage-message');
+
+      function showStorageError(action) {
+        message.textContent = 'Your tasks could not be ' + action + '. Your changes may not be saved in this browser.';
+      }
+
+      function loadTasks() {
+        try {
+          var saved = window.localStorage.getItem(storageKey);
+          if (saved === null) return [];
+
+          var parsed = JSON.parse(saved);
+          if (!Array.isArray(parsed) || parsed.some(function (task) {
+            return !task || typeof task.id !== 'string' || typeof task.text !== 'string' || typeof task.completed !== 'boolean';
+          })) {
+            throw new Error('Saved task data is invalid.');
+          }
+          return parsed;
+        } catch (error) {
+          showStorageError('loaded');
+          return [];
+        }
+      }
+
+      function saveTasks() {
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify(tasks));
+          message.textContent = '';
+        } catch (error) {
+          showStorageError('saved');
+        }
+      }
+
+      function makeTaskElement(task) {
+        var item = document.createElement('li');
+        item.className = 'task-item' + (task.completed ? ' is-complete' : '');
+
+        var toggle = document.createElement('input');
+        toggle.className = 'task-toggle';
+        toggle.type = 'checkbox';
+        toggle.checked = task.completed;
+        toggle.setAttribute('aria-label', (task.completed ? 'Mark incomplete: ' : 'Mark complete: ') + task.text);
+        toggle.addEventListener('change', function () {
+          task.completed = toggle.checked;
+          saveTasks();
+          render();
+        });
+
+        var text = document.createElement('span');
+        text.className = 'task-text';
+        text.textContent = task.text;
+
+        var remove = document.createElement('button');
+        remove.className = 'delete-button';
+        remove.type = 'button';
+        remove.textContent = '\u00d7';
+        remove.setAttribute('aria-label', 'Delete task: ' + task.text);
+        remove.addEventListener('click', function () {
+          tasks = tasks.filter(function (candidate) {
+            return candidate.id !== task.id;
+          });
+          saveTasks();
+          render();
+        });
+
+        item.appendChild(toggle);
+        item.appendChild(text);
+        item.appendChild(remove);
+        return item;
+      }
+
+      function render() {
+        list.textContent = '';
+        tasks.forEach(function (task) {
+          list.appendChild(makeTaskElement(task));
+        });
+        emptyState.hidden = tasks.length > 0;
+        var remaining = tasks.filter(function (task) {
+          return !task.completed;
+        }).length;
+        count.textContent = remaining + (remaining === 1 ? ' task left' : ' tasks left');
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var text = input.value.trim();
+        if (!text) {
+          input.focus();
+          return;
+        }
+
+        tasks.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+          text: text,
+          completed: false
+        });
+        saveTasks();
+        render();
+        form.reset();
+        input.focus();
+      });
+
+      tasks = loadTasks();
+      render();
+    }());
+  </script>
+</body>
+</html>
